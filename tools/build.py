@@ -4,6 +4,8 @@ Semua halaman .html di root dibuat ulang dari file ini.
 """
 import os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+import time as _t
+VER = str(int(_t.time()))
 
 # ---------- ikon (garis, gaya lucide) ----------
 P = {
@@ -65,11 +67,14 @@ def page(fn, title, desc, body, mcta=True):
 <script src="config.js"></script>
 <script>
 document.querySelectorAll('.yr').forEach(e=>e.textContent=new Date().getFullYear());
-document.querySelectorAll('.buy').forEach(a=>{{if(!window.AONE)return;const k=a.dataset.paket;if(AONE.mode==='web'){{a.href='checkout.html?paket='+k}}else{{const u=AONE.links[k];if(u){{a.href=u;a.target='_blank';a.rel='noopener'}}}}}});
+document.querySelectorAll('.buy').forEach(a=>{{if(!window.AONE)return;const k=a.dataset.paket;if(AONE.mode==='lynk'){{const u=AONE.links[k];if(u){{a.href=u;a.target='_blank';a.rel='noopener'}}}}else{{a.href='checkout.html?paket='+k}}}});
 const io=new IntersectionObserver(es=>es.forEach(e=>{{if(e.isIntersecting){{e.target.classList.add('on');io.unobserve(e.target)}}}}),{{threshold:.1}});
 document.querySelectorAll('.rv').forEach(el=>io.observe(el));
 </script>
 </body></html>'''
+    import re, time
+    html = re.sub(r'data-paket="(\w+)" href="[^"]*"', lambda m: f'data-paket="{m.group(1)}" href="checkout.html?paket={m.group(1)}"', html)
+    html = html.replace('src="config.js"', f'src="config.js?v={VER}"').replace('href="styles.css"', f'href="styles.css?v={VER}"').replace('src="assets/pesanan.js"', f'src="assets/pesanan.js?v={VER}"')
     open(os.path.join(ROOT, fn), "w").write(html)
 
 def phero(crumb, eyebrow, h1, p):
@@ -331,7 +336,7 @@ ADMIN = f"""<!doctype html><html lang="id"><head><meta charset="utf-8"><meta nam
 <div id="ls" class="olist"></div>
 <p class="upd" style="margin-top:20px">Tips: biarkan halaman ini terbuka. Ada bunyi "ting" saat pembeli menekan "Saya sudah bayar".</p>
 </main></div>
-<script src="config.js"></script><script src="assets/admin.js" defer></script></body></html>"""
+<script src="config.js?v={VER}"></script><script src="assets/admin.js?v={VER}" defer></script></body></html>"""
 open(os.path.join(ROOT, "admin.html"), "w").write(ADMIN)
 
 # ================= KONTAK & LEGAL =================

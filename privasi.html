@@ -2,12 +2,12 @@
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kebijakan Privasi · AoneCell</title><meta name="description" content="Kebijakan Privasi AoneCell.">
 <meta property="og:title" content="Kebijakan Privasi · AoneCell"><meta property="og:description" content="Kebijakan Privasi AoneCell."><meta property="og:image" content="assets/promo-poster.jpg">
-<meta name="theme-color" content="#03120C"><link rel="icon" href="assets/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="styles.css"></head>
+<meta name="theme-color" content="#03120C"><link rel="icon" href="assets/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="styles.css?v=1796055484"></head>
 <body>
 <header class="hdr"><div class="wrap">
 <a class="brand" href="index.html"><img src="assets/logo.webp" alt="">Aone<b>Cell</b></a>
 <button class="burger" aria-label="Menu" onclick="document.querySelector('.menu').classList.toggle('open')"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
-<nav class="menu"><a href="index.html">Beranda</a><a href="cara-belajar.html">Cara Belajar</a><a href="materi.html">Materi</a><a href="harga.html">Harga</a><a href="faq.html">FAQ</a><a class="btn btn-y btn-sm cta buy" data-paket="gratis" href="harga.html"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v9H5v-9"/><path d="M7.5 8a2.5 2.5 0 1 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 1 1 0 5"/></svg> Mulai Gratis</a></nav>
+<nav class="menu"><a href="index.html">Beranda</a><a href="cara-belajar.html">Cara Belajar</a><a href="materi.html">Materi</a><a href="harga.html">Harga</a><a href="faq.html">FAQ</a><a class="btn btn-y btn-sm cta buy" data-paket="gratis" href="checkout.html?paket=gratis"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v9H5v-9"/><path d="M7.5 8a2.5 2.5 0 1 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 1 1 0 5"/></svg> Mulai Gratis</a></nav>
 </div></header>
 <main>
 <section class="dark phero"><div class="wrap">
@@ -30,10 +30,10 @@
 <div class="bot"><span>© <span class="yr"></span> AoneCell</span><span>Microsoft Excel adalah merek dagang Microsoft Corporation. AoneCell tidak berafiliasi dengan Microsoft.</span></div>
 </div></footer>
 
-<script src="config.js"></script>
+<script src="config.js?v=1796055484"></script>
 <script>
 document.querySelectorAll('.yr').forEach(e=>e.textContent=new Date().getFullYear());
-document.querySelectorAll('.buy').forEach(a=>{if(!window.AONE)return;const k=a.dataset.paket;if(AONE.mode==='web'){a.href='checkout.html?paket='+k}else{const u=AONE.links[k];if(u){a.href=u;a.target='_blank';a.rel='noopener'}}});
+document.querySelectorAll('.buy').forEach(a=>{if(!window.AONE)return;const k=a.dataset.paket;if(AONE.mode==='lynk'){const u=AONE.links[k];if(u){a.href=u;a.target='_blank';a.rel='noopener'}}else{a.href='checkout.html?paket='+k}});
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('on');io.unobserve(e.target)}}),{threshold:.1});
 document.querySelectorAll('.rv').forEach(el=>io.observe(el));
 </script>
