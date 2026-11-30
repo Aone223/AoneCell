@@ -305,78 +305,34 @@ f.onsubmit=async e=>{{e.preventDefault();err.textContent='';
 </script>"""
 page("checkout.html", "Checkout · AoneCell", "Checkout paket belajar Excel AoneCell.", checkout, mcta=False)
 
-pesanan = phero("Pesanan", "Pesanan", "Status pesanan & download", "Masukkan kode pesanan untuk melihat status dan mengunduh file.") + f"""
-<section class="sec"><div class="wrap" style="max-width:760px">
-<form id="cf" class="card" style="display:flex;gap:10px;flex-wrap:wrap;padding:18px">
-<input id="oid" class="inp" placeholder="Kode pesanan, contoh AD-SK-XXXXXXXXXX" style="flex:1;min-width:220px;margin:0">
+pesanan = phero("Pesanan", "Pesanan", "Pembayaran & download", "Bayar dengan QRIS, lalu file langsung bisa diunduh setelah pembayaran dikonfirmasi.") + """
+<section class="sec"><div class="wrap" style="max-width:980px">
+<form id="cf" class="card" style="display:flex;gap:10px;flex-wrap:wrap;padding:14px;margin-bottom:22px">
+<input id="oid" class="inp" placeholder="Masukkan kode pesanan, contoh AD-SK-XXXXXXXXXX" style="flex:1;min-width:220px;margin:0">
 <button class="btn btn-g" type="submit">Cek Pesanan</button></form>
-<div id="out" style="margin-top:20px"></div>
+<div id="out"></div>
 </div></section>
-<script>
-const out=document.getElementById('out'),oid=document.getElementById('oid');
-const rp=n=>'Rp'+Number(n).toLocaleString('id-ID');
-let q=new URLSearchParams(location.search).get('order_id');if(!q){{try{{q=localStorage.getItem('aone_last_order')}}catch(_){{}}}}
-let timer,tries=0;
-function dl(j,id){{const L=(j.links||[]).map(l=>`<a class="btn btn-g" href="${{l.url}}" target="_blank" rel="noopener" style="width:100%;justify-content:space-between">${{l.label}} <span>⬇</span></a>`).join('')||'<p>Link sedang disiapkan. Hubungi kami.</p>';
- return `<div class="card"><span class="eyebrow">Pembayaran diterima</span><h3 style="margin:10px 0 4px">${{j.paket}}</h3>
- <p>Kode pesanan: <b class="mono">${{id}}</b>. Simpan kode ini untuk download ulang kapan saja.</p>
- <div style="display:grid;gap:10px;margin-top:18px">${{L}}</div>
- <p style="margin-top:16px;font-size:14px">Mulai dari file <b>00_MULAI_DI_SINI</b>. Butuh bantuan? <a href="kontak.html">Hubungi kami</a>.</p></div>`}}
-function waAdmin(j){{const n=(window.AONE&&AONE.kontak.wa||'').replace(/\\D/g,'');return 'https://wa.me/'+n+'?text='+encodeURIComponent(`Halo AoneCell, saya sudah bayar pesanan ${{j.id}} sebesar ${{rp(j.total)}}. Berikut bukti pembayarannya:`)}}
-function bayar(j){{
- if(j.status==='reject')return `<div class="card"><span class="eyebrow" style="color:#C2410C">Pembayaran tidak ditemukan</span><h3 style="margin:10px 0">${{j.paket}}</h3><p>Kami belum menemukan pembayaran ${{rp(j.total)}}. Kalau kamu sudah membayar, kirim bukti transfer ke kami.</p><a class="btn btn-g" href="${{waAdmin(j)}}" target="_blank" rel="noopener" style="margin-top:14px">Kirim bukti via WhatsApp</a></div>`;
- const wait=j.claimed?`<div class="note-ok">⏳ <b>Menunggu konfirmasi admin.</b> Halaman ini akan berubah otomatis begitu pembayaranmu dikonfirmasi. Kamu juga akan dikirimi link lewat WhatsApp.</div>
-  <a class="btn btn-line" href="${{waAdmin(j)}}" target="_blank" rel="noopener" style="width:100%;margin-top:12px">Kirim bukti bayar via WhatsApp (opsional)</a>`
-  :`<button class="btn btn-y" id="paid" style="width:100%;margin-top:18px">✔ Saya sudah bayar</button>`;
- return `<div class="card pay-card"><span class="eyebrow">Menunggu pembayaran</span><h3 style="margin:10px 0 2px">${{j.paket}}</h3>
- <p style="color:var(--mut);font-size:14px">Kode pesanan: <b class="mono">${{j.id}}</b></p>
- <div class="amtbox"><small>Bayar PERSIS sebesar</small><b>${{rp(j.total)}}</b><button class="btn btn-sm btn-line" id="cp">Salin nominal</button></div>
- <p class="warn">⚠ Nominal harus sama persis sampai 3 angka terakhir, supaya pembayaranmu bisa kami kenali.</p>
- <img src="assets/qris-dana.png" alt="QRIS AoneCell" class="qris" onerror="this.outerHTML='<p class=warn>Gambar QRIS belum dipasang. Hubungi kami.</p>'">
- <ol class="howpay"><li>Buka aplikasi pembayaran apa saja yang mendukung <b>QRIS</b> (DANA, GoPay, OVO, ShopeePay, m-banking).</li><li>Scan QR di atas (atau screenshot lalu upload dari galeri).</li><li>Masukkan nominal <b>${{rp(j.total)}}</b>, lalu bayar.</li><li>Kembali ke sini dan tekan <b>Saya sudah bayar</b>.</li></ol>${{wait}}</div>`}}
-async function cek(id,post){{clearTimeout(timer);if(!post&&!out.innerHTML)out.innerHTML='<div class="card">Mengecek pesanan…</div>';
- try{{const isD=id.toUpperCase().startsWith('AD-');const url=(isD?'/api/dana-status?id=':'/api/order?id=')+encodeURIComponent(id);
-  const r=await fetch(url,{{method:post?'POST':'GET'}});const j=await r.json();if(!r.ok)throw new Error(j.error||'Gagal');
-  try{{localStorage.setItem('aone_last_order',id)}}catch(_){{}}
-  if(j.paid){{out.innerHTML=dl(j,id);return}}
-  if(isD){{out.innerHTML=bayar(j);
-   const b=document.getElementById('paid');if(b)b.onclick=()=>{{b.disabled=true;b.textContent='Mengirim…';cek(id,true)}};
-   const c=document.getElementById('cp');if(c)c.onclick=()=>{{navigator.clipboard&&navigator.clipboard.writeText(String(j.total));c.textContent='Tersalin ✔'}};
-   if(j.status==='pending'&&tries++<360)timer=setTimeout(()=>cek(id),10000);return}}
-  const st={{pending:'Menunggu pembayaran',expire:'Kedaluwarsa',cancel:'Dibatalkan',deny:'Ditolak'}}[j.status]||j.status;
-  out.innerHTML=`<div class="card"><span class="eyebrow">${{st}}</span><h3 style="margin:10px 0 4px">${{j.paket}}</h3><p>Halaman ini mengecek otomatis.</p></div>`;
-  if(j.status==='pending'&&tries++<60)timer=setTimeout(()=>cek(id),5000);
- }}catch(x){{out.innerHTML=`<div class="card"><b>${{x.message}}</b><p>Periksa kembali kode pesananmu, atau <a href="kontak.html">hubungi kami</a>.</p></div>`}}}}
-document.getElementById('cf').onsubmit=e=>{{e.preventDefault();if(oid.value.trim()){{tries=0;out.innerHTML='';cek(oid.value.trim())}}}};
-if(q){{oid.value=q;cek(q)}}
-</script>"""
+<script src="assets/pesanan.js" defer></script>"""
 page("pesanan.html", "Pesanan · AoneCell", "Cek status pesanan dan download file AoneCell.", pesanan, mcta=False)
 
 
-admin = f"""<section class="sec"><div class="wrap">
-<div class="tinfo"><div><span class="eyebrow">Admin</span><h1 style="font-size:34px;margin-top:8px">Pesanan masuk</h1></div>
-<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-sm btn-line" data-f="pending">Menunggu</button><button class="btn btn-sm btn-line" data-f="paid">Lunas</button><button class="btn btn-sm btn-line" data-f="all">Semua</button><button class="btn btn-sm btn-g" id="rf">↻ Muat ulang</button></div></div>
-<form id="lg" class="card" style="max-width:420px;display:none"><label class="fl">Password admin<input id="pw" type="password" autocomplete="current-password"></label><button class="btn btn-g" style="width:100%">Masuk</button><p id="le" class="err"></p></form>
-<div id="ls" style="display:grid;gap:12px"></div>
-</div></section>
-<script>
-const rp=n=>'Rp'+Number(n).toLocaleString('id-ID');let K='';try{{K=sessionStorage.getItem('aone_admin')||''}}catch(_){{}}
-let F='pending',DATA=null;
-async function api(m,b){{const r=await fetch('/api/admin',{{method:m,headers:{{'x-admin-key':K,'Content-Type':'application/json'}},body:b?JSON.stringify(b):undefined}});const j=await r.json();if(r.status===401){{lg.style.display='block';ls.innerHTML='';throw new Error(j.error)}}if(!r.ok)throw new Error(j.error);return j}}
-function waMsg(o,site){{return 'https://wa.me/'+o.wa+'?text='+encodeURIComponent(`Halo ${{o.nama}}, pembayaran ${{rp(o.total)}} untuk *${{o.paketNama}}* sudah kami terima. Terima kasih!\\n\\nDownload file di sini:\\n${{site}}/pesanan.html?order_id=${{o.id}}\\n\\nSimpan kode pesanan *${{o.id}}* untuk download ulang kapan saja. Mulai dari file 00_MULAI_DI_SINI ya 😊\\n\\n- AoneCell`)}}
-function render(){{if(!DATA)return;const L=DATA.orders.filter(o=>F==='all'||o.status===F);
- ls.innerHTML=L.length?L.map(o=>`<div class="card adm ${{o.status}}"><div class="row"><div><b class="big">${{rp(o.total)}}</b> <span class="pill ${{o.status}}">${{{{pending:o.claimed?'Mengaku sudah bayar':'Belum bayar',paid:'Lunas',reject:'Ditolak'}}[o.status]}}</span>
- <div>${{o.nama}} · <a href="https://wa.me/${{o.wa}}" target="_blank">${{o.wa}}</a> · ${{o.email}}</div><small>${{o.paketNama}} · ${{new Date(o.t).toLocaleString('id-ID')}} · <span class="mono">${{o.id}}</span></small></div>
- <div class="acts">${{o.status!=='paid'?`<button class="btn btn-sm btn-g" data-a="paid" data-id="${{o.id}}">✔ Konfirmasi lunas</button>`:`<a class="btn btn-sm btn-y" target="_blank" href="${{waMsg(o,DATA.site)}}">Kirim link via WA</a>`}}
- ${{o.status==='pending'?`<button class="btn btn-sm btn-line" data-a="reject" data-id="${{o.id}}">Tolak</button>`:''}}${{o.status!=='pending'?`<button class="btn btn-sm btn-line" data-a="pending" data-id="${{o.id}}">Batalkan status</button>`:''}}</div></div></div>`).join(''):'<div class="card">Tidak ada pesanan.</div>';
- ls.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{{if(b.dataset.a==='paid'&&!confirm('Pastikan uang '+b.closest('.adm').querySelector('.big').textContent+' sudah masuk DANA. Konfirmasi?'))return;b.disabled=true;
-  try{{const j=await api('POST',{{id:b.dataset.id,action:b.dataset.a}});await load();if(b.dataset.a==='paid'){{const o=DATA.orders.find(x=>x.id===b.dataset.id);if(o)window.open(waMsg(o,DATA.site),'_blank')}}}}catch(e){{alert(e.message);b.disabled=false}}}})}}
-async function load(){{try{{DATA=await api('GET');lg.style.display='none';render()}}catch(e){{if(!K)lg.style.display='block';else ls.innerHTML='<div class="card err">'+e.message+'</div>'}}}}
-lg.onsubmit=e=>{{e.preventDefault();K=pw.value;try{{sessionStorage.setItem('aone_admin',K)}}catch(_){{}}load()}};
-document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{{F=b.dataset.f;render()}});rf.onclick=load;
-if(K)load();else lg.style.display='block';setInterval(()=>{{if(K&&document.visibilityState==='visible')load()}},30000);
-</script>"""
-page("admin.html", "Admin · AoneCell", "Admin", admin, mcta=False)
+ADMIN = f"""<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin · AoneCell</title><meta name="robots" content="noindex"><meta name="theme-color" content="#03120C"><link rel="icon" href="assets/favicon.png">{FONTS}<link rel="stylesheet" href="styles.css"></head>
+<body class="admin">
+<form id="lg" class="login" hidden><div class="lbox"><img src="assets/logo.webp" alt=""><h1>Admin AoneCell</h1><p>Masuk untuk mengonfirmasi pembayaran.</p>
+<label class="fl">Password<input id="pw" type="password" autocomplete="current-password" autofocus></label><button class="btn btn-y" style="width:100%">Masuk</button><p id="le" class="err"></p></div></form>
+<div id="app" hidden>
+<header class="atop"><div class="wrap"><a class="brand" href="index.html"><img src="assets/logo.webp" alt="">Aone<b>Cell</b> <span class="atag">Admin</span></a>
+<div style="display:flex;gap:8px;align-items:center"><span id="upd" class="upd"></span><button class="btn btn-sm btn-ghost" id="rf">↻</button><button class="btn btn-sm btn-ghost" id="out">Keluar</button></div></div></header>
+<main class="wrap" style="padding-top:28px;padding-bottom:60px">
+<div id="st" class="stats4"></div>
+<div class="abar"><div class="seg"><button data-f="pending">Menunggu <em></em></button><button data-f="paid">Lunas <em></em></button><button data-f="all">Semua <em></em></button></div>
+<input id="q" class="inp" placeholder="Cari nama, nominal, WA, kode…" style="max-width:320px;margin:0"></div>
+<div id="ls" class="olist"></div>
+<p class="upd" style="margin-top:20px">Tips: biarkan halaman ini terbuka. Ada bunyi "ting" saat pembeli menekan "Saya sudah bayar".</p>
+</main></div>
+<script src="config.js"></script><script src="assets/admin.js" defer></script></body></html>"""
+open(os.path.join(ROOT, "admin.html"), "w").write(ADMIN)
 
 # ================= KONTAK & LEGAL =================
 kontak = phero("Kontak", "Hubungi kami", "Ada yang bisa kami bantu?", "Pertanyaan produk, kendala download, atau kerja sama.") + f'''
