@@ -1,7 +1,7 @@
 // ====== PENGATURAN AONECELL (ubah di sini saja) ======
 window.AONE = {
   // "lynk" = tombol beli ke Lynk.id.  "web" = checkout sendiri (Midtrans) — aktifkan setelah env Vercel diisi.
-  mode: "lynk",
+  mode: "dana",
   links: {
     gratis:    "https://lynk.id/aonecell",
     pemula:    "https://lynk.id/aonecell",

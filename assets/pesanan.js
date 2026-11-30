@@ -24,6 +24,7 @@
   }
   const steps = n => `<div class="prog">${["Pesan", "Bayar", "Konfirmasi", "Download"].map((t, i) =>
     `<div class="${i < n ? "done" : i === n ? "now" : ""}"><span>${i < n ? "✓" : i + 1}</span><small>${t}</small></div>`).join("<i></i>")}</div>`;
+  const hasWA = () => /\d{9,}/.test(((window.AONE && AONE.kontak.wa) || "").replace(/\D/g, ""));
   const waAdmin = j => "https://wa.me/" + ((window.AONE && AONE.kontak.wa) || "").replace(/\D/g, "") + "?text=" +
     encodeURIComponent(`Halo AoneCell, saya sudah bayar pesanan ${j.id} sebesar ${rp(j.total)}. Berikut bukti pembayarannya:`);
 
@@ -40,12 +41,12 @@
   function vPay(j) {
     if (j.status === "reject") return `${steps(2)}<div class="card"><span class="eyebrow" style="color:#C2410C">Pembayaran belum ditemukan</span>
       <h3 style="margin:10px 0">${esc(j.paket)}</h3><p>Kami belum menemukan pembayaran <b>${rp(j.total)}</b>. Kalau kamu sudah membayar, kirim bukti transfer ke kami.</p>
-      <a class="btn btn-g" href="${waAdmin(j)}" target="_blank" rel="noopener" style="margin-top:14px">Kirim bukti via WhatsApp</a></div>`;
+      ${hasWA() ? `<a class="btn btn-g" href="${waAdmin(j)}" target="_blank" rel="noopener" style="margin-top:14px">Kirim bukti via WhatsApp</a>` : `<a class="btn btn-g" href="kontak.html" style="margin-top:14px">Hubungi kami</a>`}</div>`;
     if (j.claimed) return `${steps(2)}<div class="card wait-card"><div class="pulse"><span></span><span></span><b>⏳</b></div>
       <h2 style="text-align:center">Menunggu konfirmasi</h2>
       <p style="text-align:center;color:var(--mut);max-width:460px;margin:8px auto 0">Pembayaran <b>${rp(j.total)}</b> sedang kami cek. Halaman ini <b>berubah otomatis</b> begitu dikonfirmasi, dan link juga dikirim ke WhatsApp-mu.</p>
       <div class="codebox"><small>Kode pesanan</small><b class="mono">${esc(j.id)}</b><button class="btn btn-sm btn-line" data-copy="${esc(j.id)}">Salin</button></div>
-      <a class="btn btn-line" href="${waAdmin(j)}" target="_blank" rel="noopener" style="width:100%">Kirim bukti bayar via WhatsApp (opsional)</a></div>`;
+      ${hasWA() ? `<a class="btn btn-line" href="${waAdmin(j)}" target="_blank" rel="noopener" style="width:100%">Kirim bukti bayar via WhatsApp (opsional)</a>` : ""}</div>`;
     return `${steps(1)}<div class="paygrid">
       <div class="card qcard"><div class="qhead"><span>QRIS</span><small>${esc(j.merchant || "")}</small></div>
         <div class="qwrap">${j.qr || ""}<i class="scan"></i></div>
