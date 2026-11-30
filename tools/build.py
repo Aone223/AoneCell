@@ -65,7 +65,7 @@ def page(fn, title, desc, body, mcta=True):
 <script src="config.js"></script>
 <script>
 document.querySelectorAll('.yr').forEach(e=>e.textContent=new Date().getFullYear());
-document.querySelectorAll('.buy').forEach(a=>{{const u=window.AONE&&AONE.links[a.dataset.paket];if(u){{a.href=u;a.target='_blank';a.rel='noopener'}}}});
+document.querySelectorAll('.buy').forEach(a=>{{if(!window.AONE)return;const k=a.dataset.paket;if(AONE.mode==='web'){{a.href='checkout.html?paket='+k}}else{{const u=AONE.links[k];if(u){{a.href=u;a.target='_blank';a.rel='noopener'}}}}}});
 const io=new IntersectionObserver(es=>es.forEach(e=>{{if(e.isIntersecting){{e.target.classList.add('on');io.unobserve(e.target)}}}}),{{threshold:.1}});
 document.querySelectorAll('.rv').forEach(el=>io.observe(el));
 </script>
@@ -266,6 +266,72 @@ FAQ = [("Tentang materi", [
 fq = "".join(f'<div class="fgroup rv"><h3>{g}</h3><div class="faq">' + "".join(f'<details><summary>{q}</summary><p>{a}</p></details>' for q,a in items) + '</div></div>' for g,items in FAQ)
 faq = phero("FAQ", "Bantuan", "Pertanyaan yang sering ditanyakan", "Belum menemukan jawabannya? Hubungi kami lewat halaman Kontak.") + f'<section class="sec"><div class="wrap">{fq}</div></section>' + band("Masih ragu?", "Coba Level 1–2 dulu. Gratis, tanpa kartu kredit.")
 page("faq.html", "FAQ · AoneCell", "Jawaban untuk pertanyaan seputar materi, perangkat, dan pembelian paket AoneCell.", faq)
+
+
+# ================= CHECKOUT & PESANAN =================
+checkout = phero("Checkout", "Pembayaran", "Selesaikan pesananmu", "Isi data di bawah, lalu pilih metode pembayaran. File langsung bisa diunduh setelah pembayaran berhasil.") + f"""
+<section class="sec"><div class="wrap split" style="align-items:start">
+<form id="f" class="card" style="padding:30px" novalidate>
+<h3 style="margin:0 0 18px">Data pembeli</h3>
+<label class="fl">Paket<select name="paket" id="paket"><option value="gratis">Gratis · Level 1–2 · Rp0</option><option value="pemula">Pemula · Level 1–7 · Rp49.000</option><option value="siapkerja">Siap Kerja Admin · Level 1–27 · Rp149.000</option></select></label>
+<label class="fl">Nama lengkap<input name="nama" required autocomplete="name" placeholder="Nama kamu"></label>
+<label class="fl">Email<input name="email" type="email" required autocomplete="email" placeholder="nama@email.com"></label>
+<label class="fl">Nomor WhatsApp <span style="color:var(--mut);font-weight:500">(opsional)</span><input name="wa" inputmode="tel" autocomplete="tel" placeholder="08xxxxxxxxxx"></label>
+<label class="ck"><input type="checkbox" id="agree" required> Saya menyetujui <a href="syarat.html" target="_blank">Syarat & Ketentuan</a> dan <a href="refund.html" target="_blank">Kebijakan Refund</a>.</label>
+<p id="err" class="err"></p>
+<button class="btn btn-y" id="go" type="submit" style="width:100%;margin-top:8px">{ic("shield")} <span id="gol">Lanjut ke Pembayaran</span></button>
+<p style="color:var(--mut);font-size:13px;margin-top:12px;text-align:center">Pembayaran diproses aman oleh Midtrans: QRIS, e-wallet, dan transfer bank/VA.</p>
+</form>
+<div class="card" style="padding:30px;position:sticky;top:90px">
+<h3 style="margin:0 0 14px">Ringkasan</h3>
+<div id="sum" style="display:flex;justify-content:space-between;gap:12px;font-weight:700;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)"><span id="sn"></span><span id="sp"></span></div>
+<ul class="checks" style="margin-top:18px"><li>{ic("checkc")}<span>File langsung tampil di halaman pesanan setelah bayar</span></li>
+<li>{ic("checkc")}<span>Simpan <b>kode pesanan</b> untuk download ulang kapan saja</span></li>
+<li>{ic("checkc")}<span>Sekali bayar, tanpa langganan</span></li></ul>
+</div>
+</div></section>
+<script>
+const NM={{gratis:['Gratis · Level 1–2','Rp0'],pemula:['Pemula · Level 1–7','Rp49.000'],siapkerja:['Siap Kerja Admin · Level 1–27','Rp149.000']}};
+const sel=document.getElementById('paket');const q=new URLSearchParams(location.search).get('paket');if(NM[q])sel.value=q;
+function upd(){{const v=NM[sel.value];sn.textContent=v[0];sp.textContent=v[1];gol.textContent=sel.value==='gratis'?'Ambil Gratis':'Lanjut ke Pembayaran'}}sel.onchange=upd;upd();
+f.onsubmit=async e=>{{e.preventDefault();err.textContent='';
+ const d=Object.fromEntries(new FormData(f));if(!agree.checked){{err.textContent='Centang persetujuan Syarat & Ketentuan dulu.';return}}
+ go.disabled=true;gol.textContent='Memproses…';
+ try{{const r=await fetch('/api/checkout',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify(d)}});const j=await r.json();
+  if(!r.ok)throw new Error(j.error||'Gagal');
+  try{{localStorage.setItem('aone_last_order',j.order_id)}}catch(_){{}}
+  location.href=j.free?'pesanan.html?order_id='+j.order_id:j.redirect_url;
+ }}catch(x){{err.textContent=x.message+'. Coba lagi atau hubungi kami.';go.disabled=false;upd()}}}};
+</script>"""
+page("checkout.html", "Checkout · AoneCell", "Checkout paket belajar Excel AoneCell.", checkout, mcta=False)
+
+pesanan = phero("Pesanan", "Pesanan", "Status pesanan & download", "Masukkan kode pesanan untuk melihat status dan mengunduh file.") + f"""
+<section class="sec"><div class="wrap" style="max-width:760px">
+<form id="cf" class="card" style="display:flex;gap:10px;flex-wrap:wrap;padding:18px">
+<input id="oid" class="inp" placeholder="Kode pesanan, contoh AC-SK-XXXX-XXXX" style="flex:1;min-width:220px">
+<button class="btn btn-g" type="submit">Cek Pesanan</button></form>
+<div id="out" style="margin-top:20px"></div>
+</div></section>
+<script>
+const out=document.getElementById('out');const oid=document.getElementById('oid');
+let q=new URLSearchParams(location.search).get('order_id');if(!q){{try{{q=localStorage.getItem('aone_last_order')}}catch(_){{}}}}
+let tries=0,timer;
+async function cek(id){{clearTimeout(timer);out.innerHTML='<div class="card">Mengecek pesanan…</div>';
+ try{{const r=await fetch('/api/order?id='+encodeURIComponent(id));const j=await r.json();if(!r.ok)throw new Error(j.error||'Gagal');
+  if(j.paid){{try{{localStorage.setItem('aone_last_order',id)}}catch(_){{}}
+   const L=(j.links||[]).map(l=>`<a class="btn btn-g" href="${{l.url}}" target="_blank" rel="noopener" style="width:100%;justify-content:space-between">${{l.label}} <span>⬇</span></a>`).join('')||'<p>Link sedang disiapkan. Hubungi kami.</p>';
+   out.innerHTML=`<div class="card"><span class="eyebrow">Pembayaran berhasil</span><h3 style="margin:10px 0 4px">${{j.paket}}</h3>
+   <p>Kode pesanan: <b style="font-family:JetBrains Mono,monospace">${{id}}</b>. Simpan kode ini untuk download ulang.</p>
+   <div style="display:grid;gap:10px;margin-top:18px">${{L}}</div>
+   <p style="margin-top:16px;font-size:14px">Mulai dari file <b>00_MULAI_DI_SINI</b>. Butuh bantuan? <a href="kontak.html">Hubungi kami</a>.</p></div>`;
+  }}else{{const st={{pending:'Menunggu pembayaran',expire:'Kedaluwarsa',cancel:'Dibatalkan',deny:'Ditolak'}}[j.status]||j.status;
+   out.innerHTML=`<div class="card"><span class="eyebrow">${{st}}</span><h3 style="margin:10px 0 4px">${{j.paket}}</h3><p>Halaman ini mengecek otomatis. Kalau sudah membayar, tunggu sebentar.</p></div>`;
+   if(j.status==='pending'&&tries++<40)timer=setTimeout(()=>cek(id),5000);}}
+ }}catch(x){{out.innerHTML=`<div class="card"><b>${{x.message}}</b><p>Periksa kembali kode pesananmu, atau <a href="kontak.html">hubungi kami</a>.</p></div>`}}}}
+document.getElementById('cf').onsubmit=e=>{{e.preventDefault();if(oid.value.trim()){{tries=0;cek(oid.value.trim())}}}};
+if(q){{oid.value=q;cek(q)}}
+</script>"""
+page("pesanan.html", "Pesanan · AoneCell", "Cek status pesanan dan download file AoneCell.", pesanan, mcta=False)
 
 # ================= KONTAK & LEGAL =================
 kontak = phero("Kontak", "Hubungi kami", "Ada yang bisa kami bantu?", "Pertanyaan produk, kendala download, atau kerja sama.") + f'''

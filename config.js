@@ -1,12 +1,12 @@
 // ====== PENGATURAN AONECELL (ubah di sini saja) ======
 window.AONE = {
-  // Link tombol beli. Sementara diarahkan ke Lynk.id sampai payment gateway aktif.
+  // "lynk" = tombol beli ke Lynk.id.  "web" = checkout sendiri (Midtrans) — aktifkan setelah env Vercel diisi.
+  mode: "lynk",
   links: {
     gratis:    "https://lynk.id/aonecell",
     pemula:    "https://lynk.id/aonecell",
     siapkerja: "https://lynk.id/aonecell"
   },
-  // Kontak yang tampil di halaman Kontak & kebijakan. GANTI dengan data asli.
   kontak: {
     email: "[email bisnis AoneCell]",
     wa:    "[nomor WhatsApp, contoh 62812xxxx]",

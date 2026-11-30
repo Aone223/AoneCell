@@ -253,3 +253,12 @@ a.card:hover .more .ico{transform:translateX(4px)}
 .rv{opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .6s ease}
 .rv.on{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){.rv{opacity:1;transform:none}html{scroll-behavior:auto}}
+
+/* forms */
+.fl{display:block;font-weight:700;font-size:14px;margin-bottom:14px}
+.fl input,.fl select,.inp{display:block;width:100%;margin-top:6px;padding:13px 14px;border:1px solid #CFD8D3;border-radius:12px;font:inherit;font-weight:500;background:#fff;color:var(--ink)}
+.fl input:focus,.fl select:focus,.inp:focus{outline:2px solid rgba(16,124,65,.35);border-color:var(--g600)}
+.ck{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--ink2);margin:6px 0 4px}
+.ck input{margin-top:4px;width:18px;height:18px;accent-color:var(--g600)}
+.err{color:#C2410C;font-weight:700;font-size:14px;min-height:20px}
+.btn:disabled{opacity:.6;cursor:wait;transform:none}
