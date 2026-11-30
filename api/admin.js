@@ -11,6 +11,9 @@ function ok(req) {
 
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
+  const pw = String(process.env.ADMIN_PASSWORD || "");
+  if (!pw) return res.status(401).json({ error: "ADMIN_PASSWORD belum diisi di Vercel (lalu Redeploy)" });
+  if (pw.length < 8) return res.status(401).json({ error: "ADMIN_PASSWORD di Vercel minimal 8 karakter. Ganti lalu Redeploy." });
   if (!ok(req)) return res.status(401).json({ error: "Password admin salah" });
   try {
     if (req.method === "POST") {
