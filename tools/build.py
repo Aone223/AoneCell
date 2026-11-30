@@ -42,7 +42,7 @@ def page(fn, title, desc, body, mcta=True):
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{title}</title><meta name="description" content="{desc}">
 <meta property="og:title" content="{title}"><meta property="og:description" content="{desc}"><meta property="og:image" content="assets/promo-poster.jpg">
-<meta name="theme-color" content="#03120C"><link rel="icon" href="assets/favicon.png">{FONTS}<link rel="stylesheet" href="styles.css"></head>
+<meta name="theme-color" content="#03120C">{"<meta name=robots content=noindex>" if fn in ("admin.html","pesanan.html","checkout.html") else ""}<link rel="icon" href="assets/favicon.png">{FONTS}<link rel="stylesheet" href="styles.css"></head>
 <body>
 <header class="hdr"><div class="wrap">
 <a class="brand" href="index.html"><img src="assets/logo.webp" alt="">Aone<b>Cell</b></a>
@@ -276,16 +276,16 @@ checkout = phero("Checkout", "Pembayaran", "Selesaikan pesananmu", "Isi data di 
 <label class="fl">Paket<select name="paket" id="paket"><option value="gratis">Gratis · Level 1–2 · Rp0</option><option value="pemula">Pemula · Level 1–7 · Rp49.000</option><option value="siapkerja">Siap Kerja Admin · Level 1–27 · Rp149.000</option></select></label>
 <label class="fl">Nama lengkap<input name="nama" required autocomplete="name" placeholder="Nama kamu"></label>
 <label class="fl">Email<input name="email" type="email" required autocomplete="email" placeholder="nama@email.com"></label>
-<label class="fl">Nomor WhatsApp <span style="color:var(--mut);font-weight:500">(opsional)</span><input name="wa" inputmode="tel" autocomplete="tel" placeholder="08xxxxxxxxxx"></label>
+<label class="fl">Nomor WhatsApp <span style="color:var(--mut);font-weight:500">(link file dikirim ke sini)</span><input name="wa" inputmode="tel" autocomplete="tel" placeholder="08xxxxxxxxxx"></label>
 <label class="ck"><input type="checkbox" id="agree" required> Saya menyetujui <a href="syarat.html" target="_blank">Syarat & Ketentuan</a> dan <a href="refund.html" target="_blank">Kebijakan Refund</a>.</label>
 <p id="err" class="err"></p>
 <button class="btn btn-y" id="go" type="submit" style="width:100%;margin-top:8px">{ic("shield")} <span id="gol">Lanjut ke Pembayaran</span></button>
-<p style="color:var(--mut);font-size:13px;margin-top:12px;text-align:center">Pembayaran diproses aman oleh Midtrans: QRIS, e-wallet, dan transfer bank/VA.</p>
+<p style="color:var(--mut);font-size:13px;margin-top:12px;text-align:center">Pembayaran via QRIS: bisa dari DANA, GoPay, OVO, ShopeePay, atau m-banking.</p>
 </form>
 <div class="card" style="padding:30px;position:sticky;top:90px">
 <h3 style="margin:0 0 14px">Ringkasan</h3>
 <div id="sum" style="display:flex;justify-content:space-between;gap:12px;font-weight:700;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)"><span id="sn"></span><span id="sp"></span></div>
-<ul class="checks" style="margin-top:18px"><li>{ic("checkc")}<span>File langsung tampil di halaman pesanan setelah bayar</span></li>
+<ul class="checks" style="margin-top:18px"><li>{ic("checkc")}<span>Link file tampil di halaman pesanan & dikirim ke WhatsApp setelah pembayaran dikonfirmasi</span></li>
 <li>{ic("checkc")}<span>Simpan <b>kode pesanan</b> untuk download ulang kapan saja</span></li>
 <li>{ic("checkc")}<span>Sekali bayar, tanpa langganan</span></li></ul>
 </div>
@@ -297,10 +297,10 @@ function upd(){{const v=NM[sel.value];sn.textContent=v[0];sp.textContent=v[1];go
 f.onsubmit=async e=>{{e.preventDefault();err.textContent='';
  const d=Object.fromEntries(new FormData(f));if(!agree.checked){{err.textContent='Centang persetujuan Syarat & Ketentuan dulu.';return}}
  go.disabled=true;gol.textContent='Memproses…';
- try{{const r=await fetch('/api/checkout',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify(d)}});const j=await r.json();
+ try{{const ep=(window.AONE&&AONE.mode==='dana')?'/api/dana-order':'/api/checkout';const r=await fetch(ep,{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify(d)}});const j=await r.json();
   if(!r.ok)throw new Error(j.error||'Gagal');
   try{{localStorage.setItem('aone_last_order',j.order_id)}}catch(_){{}}
-  location.href=j.free?'pesanan.html?order_id='+j.order_id:j.redirect_url;
+  location.href=(j.free||!j.redirect_url)?'pesanan.html?order_id='+j.order_id:j.redirect_url;
  }}catch(x){{err.textContent=x.message+'. Coba lagi atau hubungi kami.';go.disabled=false;upd()}}}};
 </script>"""
 page("checkout.html", "Checkout · AoneCell", "Checkout paket belajar Excel AoneCell.", checkout, mcta=False)
@@ -308,30 +308,75 @@ page("checkout.html", "Checkout · AoneCell", "Checkout paket belajar Excel Aone
 pesanan = phero("Pesanan", "Pesanan", "Status pesanan & download", "Masukkan kode pesanan untuk melihat status dan mengunduh file.") + f"""
 <section class="sec"><div class="wrap" style="max-width:760px">
 <form id="cf" class="card" style="display:flex;gap:10px;flex-wrap:wrap;padding:18px">
-<input id="oid" class="inp" placeholder="Kode pesanan, contoh AC-SK-XXXX-XXXX" style="flex:1;min-width:220px">
+<input id="oid" class="inp" placeholder="Kode pesanan, contoh AD-SK-XXXXXXXXXX" style="flex:1;min-width:220px;margin:0">
 <button class="btn btn-g" type="submit">Cek Pesanan</button></form>
 <div id="out" style="margin-top:20px"></div>
 </div></section>
 <script>
-const out=document.getElementById('out');const oid=document.getElementById('oid');
+const out=document.getElementById('out'),oid=document.getElementById('oid');
+const rp=n=>'Rp'+Number(n).toLocaleString('id-ID');
 let q=new URLSearchParams(location.search).get('order_id');if(!q){{try{{q=localStorage.getItem('aone_last_order')}}catch(_){{}}}}
-let tries=0,timer;
-async function cek(id){{clearTimeout(timer);out.innerHTML='<div class="card">Mengecek pesanan…</div>';
- try{{const r=await fetch('/api/order?id='+encodeURIComponent(id));const j=await r.json();if(!r.ok)throw new Error(j.error||'Gagal');
-  if(j.paid){{try{{localStorage.setItem('aone_last_order',id)}}catch(_){{}}
-   const L=(j.links||[]).map(l=>`<a class="btn btn-g" href="${{l.url}}" target="_blank" rel="noopener" style="width:100%;justify-content:space-between">${{l.label}} <span>⬇</span></a>`).join('')||'<p>Link sedang disiapkan. Hubungi kami.</p>';
-   out.innerHTML=`<div class="card"><span class="eyebrow">Pembayaran berhasil</span><h3 style="margin:10px 0 4px">${{j.paket}}</h3>
-   <p>Kode pesanan: <b style="font-family:JetBrains Mono,monospace">${{id}}</b>. Simpan kode ini untuk download ulang.</p>
-   <div style="display:grid;gap:10px;margin-top:18px">${{L}}</div>
-   <p style="margin-top:16px;font-size:14px">Mulai dari file <b>00_MULAI_DI_SINI</b>. Butuh bantuan? <a href="kontak.html">Hubungi kami</a>.</p></div>`;
-  }}else{{const st={{pending:'Menunggu pembayaran',expire:'Kedaluwarsa',cancel:'Dibatalkan',deny:'Ditolak'}}[j.status]||j.status;
-   out.innerHTML=`<div class="card"><span class="eyebrow">${{st}}</span><h3 style="margin:10px 0 4px">${{j.paket}}</h3><p>Halaman ini mengecek otomatis. Kalau sudah membayar, tunggu sebentar.</p></div>`;
-   if(j.status==='pending'&&tries++<40)timer=setTimeout(()=>cek(id),5000);}}
+let timer,tries=0;
+function dl(j,id){{const L=(j.links||[]).map(l=>`<a class="btn btn-g" href="${{l.url}}" target="_blank" rel="noopener" style="width:100%;justify-content:space-between">${{l.label}} <span>⬇</span></a>`).join('')||'<p>Link sedang disiapkan. Hubungi kami.</p>';
+ return `<div class="card"><span class="eyebrow">Pembayaran diterima</span><h3 style="margin:10px 0 4px">${{j.paket}}</h3>
+ <p>Kode pesanan: <b class="mono">${{id}}</b>. Simpan kode ini untuk download ulang kapan saja.</p>
+ <div style="display:grid;gap:10px;margin-top:18px">${{L}}</div>
+ <p style="margin-top:16px;font-size:14px">Mulai dari file <b>00_MULAI_DI_SINI</b>. Butuh bantuan? <a href="kontak.html">Hubungi kami</a>.</p></div>`}}
+function waAdmin(j){{const n=(window.AONE&&AONE.kontak.wa||'').replace(/\\D/g,'');return 'https://wa.me/'+n+'?text='+encodeURIComponent(`Halo AoneCell, saya sudah bayar pesanan ${{j.id}} sebesar ${{rp(j.total)}}. Berikut bukti pembayarannya:`)}}
+function bayar(j){{
+ if(j.status==='reject')return `<div class="card"><span class="eyebrow" style="color:#C2410C">Pembayaran tidak ditemukan</span><h3 style="margin:10px 0">${{j.paket}}</h3><p>Kami belum menemukan pembayaran ${{rp(j.total)}}. Kalau kamu sudah membayar, kirim bukti transfer ke kami.</p><a class="btn btn-g" href="${{waAdmin(j)}}" target="_blank" rel="noopener" style="margin-top:14px">Kirim bukti via WhatsApp</a></div>`;
+ const wait=j.claimed?`<div class="note-ok">⏳ <b>Menunggu konfirmasi admin.</b> Halaman ini akan berubah otomatis begitu pembayaranmu dikonfirmasi. Kamu juga akan dikirimi link lewat WhatsApp.</div>
+  <a class="btn btn-line" href="${{waAdmin(j)}}" target="_blank" rel="noopener" style="width:100%;margin-top:12px">Kirim bukti bayar via WhatsApp (opsional)</a>`
+  :`<button class="btn btn-y" id="paid" style="width:100%;margin-top:18px">✔ Saya sudah bayar</button>`;
+ return `<div class="card pay-card"><span class="eyebrow">Menunggu pembayaran</span><h3 style="margin:10px 0 2px">${{j.paket}}</h3>
+ <p style="color:var(--mut);font-size:14px">Kode pesanan: <b class="mono">${{j.id}}</b></p>
+ <div class="amtbox"><small>Bayar PERSIS sebesar</small><b>${{rp(j.total)}}</b><button class="btn btn-sm btn-line" id="cp">Salin nominal</button></div>
+ <p class="warn">⚠ Nominal harus sama persis sampai 3 angka terakhir, supaya pembayaranmu bisa kami kenali.</p>
+ <img src="assets/qris-dana.png" alt="QRIS AoneCell" class="qris" onerror="this.outerHTML='<p class=warn>Gambar QRIS belum dipasang. Hubungi kami.</p>'">
+ <ol class="howpay"><li>Buka aplikasi pembayaran apa saja yang mendukung <b>QRIS</b> (DANA, GoPay, OVO, ShopeePay, m-banking).</li><li>Scan QR di atas (atau screenshot lalu upload dari galeri).</li><li>Masukkan nominal <b>${{rp(j.total)}}</b>, lalu bayar.</li><li>Kembali ke sini dan tekan <b>Saya sudah bayar</b>.</li></ol>${{wait}}</div>`}}
+async function cek(id,post){{clearTimeout(timer);if(!post&&!out.innerHTML)out.innerHTML='<div class="card">Mengecek pesanan…</div>';
+ try{{const isD=id.toUpperCase().startsWith('AD-');const url=(isD?'/api/dana-status?id=':'/api/order?id=')+encodeURIComponent(id);
+  const r=await fetch(url,{{method:post?'POST':'GET'}});const j=await r.json();if(!r.ok)throw new Error(j.error||'Gagal');
+  try{{localStorage.setItem('aone_last_order',id)}}catch(_){{}}
+  if(j.paid){{out.innerHTML=dl(j,id);return}}
+  if(isD){{out.innerHTML=bayar(j);
+   const b=document.getElementById('paid');if(b)b.onclick=()=>{{b.disabled=true;b.textContent='Mengirim…';cek(id,true)}};
+   const c=document.getElementById('cp');if(c)c.onclick=()=>{{navigator.clipboard&&navigator.clipboard.writeText(String(j.total));c.textContent='Tersalin ✔'}};
+   if(j.status==='pending'&&tries++<360)timer=setTimeout(()=>cek(id),10000);return}}
+  const st={{pending:'Menunggu pembayaran',expire:'Kedaluwarsa',cancel:'Dibatalkan',deny:'Ditolak'}}[j.status]||j.status;
+  out.innerHTML=`<div class="card"><span class="eyebrow">${{st}}</span><h3 style="margin:10px 0 4px">${{j.paket}}</h3><p>Halaman ini mengecek otomatis.</p></div>`;
+  if(j.status==='pending'&&tries++<60)timer=setTimeout(()=>cek(id),5000);
  }}catch(x){{out.innerHTML=`<div class="card"><b>${{x.message}}</b><p>Periksa kembali kode pesananmu, atau <a href="kontak.html">hubungi kami</a>.</p></div>`}}}}
-document.getElementById('cf').onsubmit=e=>{{e.preventDefault();if(oid.value.trim()){{tries=0;cek(oid.value.trim())}}}};
+document.getElementById('cf').onsubmit=e=>{{e.preventDefault();if(oid.value.trim()){{tries=0;out.innerHTML='';cek(oid.value.trim())}}}};
 if(q){{oid.value=q;cek(q)}}
 </script>"""
 page("pesanan.html", "Pesanan · AoneCell", "Cek status pesanan dan download file AoneCell.", pesanan, mcta=False)
+
+
+admin = f"""<section class="sec"><div class="wrap">
+<div class="tinfo"><div><span class="eyebrow">Admin</span><h1 style="font-size:34px;margin-top:8px">Pesanan masuk</h1></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-sm btn-line" data-f="pending">Menunggu</button><button class="btn btn-sm btn-line" data-f="paid">Lunas</button><button class="btn btn-sm btn-line" data-f="all">Semua</button><button class="btn btn-sm btn-g" id="rf">↻ Muat ulang</button></div></div>
+<form id="lg" class="card" style="max-width:420px;display:none"><label class="fl">Password admin<input id="pw" type="password" autocomplete="current-password"></label><button class="btn btn-g" style="width:100%">Masuk</button><p id="le" class="err"></p></form>
+<div id="ls" style="display:grid;gap:12px"></div>
+</div></section>
+<script>
+const rp=n=>'Rp'+Number(n).toLocaleString('id-ID');let K='';try{{K=sessionStorage.getItem('aone_admin')||''}}catch(_){{}}
+let F='pending',DATA=null;
+async function api(m,b){{const r=await fetch('/api/admin',{{method:m,headers:{{'x-admin-key':K,'Content-Type':'application/json'}},body:b?JSON.stringify(b):undefined}});const j=await r.json();if(r.status===401){{lg.style.display='block';ls.innerHTML='';throw new Error(j.error)}}if(!r.ok)throw new Error(j.error);return j}}
+function waMsg(o,site){{return 'https://wa.me/'+o.wa+'?text='+encodeURIComponent(`Halo ${{o.nama}}, pembayaran ${{rp(o.total)}} untuk *${{o.paketNama}}* sudah kami terima. Terima kasih!\\n\\nDownload file di sini:\\n${{site}}/pesanan.html?order_id=${{o.id}}\\n\\nSimpan kode pesanan *${{o.id}}* untuk download ulang kapan saja. Mulai dari file 00_MULAI_DI_SINI ya 😊\\n\\n- AoneCell`)}}
+function render(){{if(!DATA)return;const L=DATA.orders.filter(o=>F==='all'||o.status===F);
+ ls.innerHTML=L.length?L.map(o=>`<div class="card adm ${{o.status}}"><div class="row"><div><b class="big">${{rp(o.total)}}</b> <span class="pill ${{o.status}}">${{{{pending:o.claimed?'Mengaku sudah bayar':'Belum bayar',paid:'Lunas',reject:'Ditolak'}}[o.status]}}</span>
+ <div>${{o.nama}} · <a href="https://wa.me/${{o.wa}}" target="_blank">${{o.wa}}</a> · ${{o.email}}</div><small>${{o.paketNama}} · ${{new Date(o.t).toLocaleString('id-ID')}} · <span class="mono">${{o.id}}</span></small></div>
+ <div class="acts">${{o.status!=='paid'?`<button class="btn btn-sm btn-g" data-a="paid" data-id="${{o.id}}">✔ Konfirmasi lunas</button>`:`<a class="btn btn-sm btn-y" target="_blank" href="${{waMsg(o,DATA.site)}}">Kirim link via WA</a>`}}
+ ${{o.status==='pending'?`<button class="btn btn-sm btn-line" data-a="reject" data-id="${{o.id}}">Tolak</button>`:''}}${{o.status!=='pending'?`<button class="btn btn-sm btn-line" data-a="pending" data-id="${{o.id}}">Batalkan status</button>`:''}}</div></div></div>`).join(''):'<div class="card">Tidak ada pesanan.</div>';
+ ls.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{{if(b.dataset.a==='paid'&&!confirm('Pastikan uang '+b.closest('.adm').querySelector('.big').textContent+' sudah masuk DANA. Konfirmasi?'))return;b.disabled=true;
+  try{{const j=await api('POST',{{id:b.dataset.id,action:b.dataset.a}});await load();if(b.dataset.a==='paid'){{const o=DATA.orders.find(x=>x.id===b.dataset.id);if(o)window.open(waMsg(o,DATA.site),'_blank')}}}}catch(e){{alert(e.message);b.disabled=false}}}})}}
+async function load(){{try{{DATA=await api('GET');lg.style.display='none';render()}}catch(e){{if(!K)lg.style.display='block';else ls.innerHTML='<div class="card err">'+e.message+'</div>'}}}}
+lg.onsubmit=e=>{{e.preventDefault();K=pw.value;try{{sessionStorage.setItem('aone_admin',K)}}catch(_){{}}load()}};
+document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{{F=b.dataset.f;render()}});rf.onclick=load;
+if(K)load();else lg.style.display='block';setInterval(()=>{{if(K&&document.visibilityState==='visible')load()}},30000);
+</script>"""
+page("admin.html", "Admin · AoneCell", "Admin", admin, mcta=False)
 
 # ================= KONTAK & LEGAL =================
 kontak = phero("Kontak", "Hubungi kami", "Ada yang bisa kami bantu?", "Pertanyaan produk, kendala download, atau kerja sama.") + f'''

@@ -2,7 +2,7 @@
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pesanan · AoneCell</title><meta name="description" content="Cek status pesanan dan download file AoneCell.">
 <meta property="og:title" content="Pesanan · AoneCell"><meta property="og:description" content="Cek status pesanan dan download file AoneCell."><meta property="og:image" content="assets/promo-poster.jpg">
-<meta name="theme-color" content="#03120C"><link rel="icon" href="assets/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="styles.css"></head>
+<meta name="theme-color" content="#03120C"><meta name=robots content=noindex><link rel="icon" href="assets/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="styles.css"></head>
 <body>
 <header class="hdr"><div class="wrap">
 <a class="brand" href="index.html"><img src="assets/logo.webp" alt="">Aone<b>Cell</b></a>
@@ -15,27 +15,46 @@
 <div style="margin-top:22px"><span class="eyebrow">Pesanan</span></div><h1>Status pesanan & download</h1><p>Masukkan kode pesanan untuk melihat status dan mengunduh file.</p></div></section>
 <section class="sec"><div class="wrap" style="max-width:760px">
 <form id="cf" class="card" style="display:flex;gap:10px;flex-wrap:wrap;padding:18px">
-<input id="oid" class="inp" placeholder="Kode pesanan, contoh AC-SK-XXXX-XXXX" style="flex:1;min-width:220px">
+<input id="oid" class="inp" placeholder="Kode pesanan, contoh AD-SK-XXXXXXXXXX" style="flex:1;min-width:220px;margin:0">
 <button class="btn btn-g" type="submit">Cek Pesanan</button></form>
 <div id="out" style="margin-top:20px"></div>
 </div></section>
 <script>
-const out=document.getElementById('out');const oid=document.getElementById('oid');
+const out=document.getElementById('out'),oid=document.getElementById('oid');
+const rp=n=>'Rp'+Number(n).toLocaleString('id-ID');
 let q=new URLSearchParams(location.search).get('order_id');if(!q){try{q=localStorage.getItem('aone_last_order')}catch(_){}}
-let tries=0,timer;
-async function cek(id){clearTimeout(timer);out.innerHTML='<div class="card">Mengecek pesanan…</div>';
- try{const r=await fetch('/api/order?id='+encodeURIComponent(id));const j=await r.json();if(!r.ok)throw new Error(j.error||'Gagal');
-  if(j.paid){try{localStorage.setItem('aone_last_order',id)}catch(_){}
-   const L=(j.links||[]).map(l=>`<a class="btn btn-g" href="${l.url}" target="_blank" rel="noopener" style="width:100%;justify-content:space-between">${l.label} <span>⬇</span></a>`).join('')||'<p>Link sedang disiapkan. Hubungi kami.</p>';
-   out.innerHTML=`<div class="card"><span class="eyebrow">Pembayaran berhasil</span><h3 style="margin:10px 0 4px">${j.paket}</h3>
-   <p>Kode pesanan: <b style="font-family:JetBrains Mono,monospace">${id}</b>. Simpan kode ini untuk download ulang.</p>
-   <div style="display:grid;gap:10px;margin-top:18px">${L}</div>
-   <p style="margin-top:16px;font-size:14px">Mulai dari file <b>00_MULAI_DI_SINI</b>. Butuh bantuan? <a href="kontak.html">Hubungi kami</a>.</p></div>`;
-  }else{const st={pending:'Menunggu pembayaran',expire:'Kedaluwarsa',cancel:'Dibatalkan',deny:'Ditolak'}[j.status]||j.status;
-   out.innerHTML=`<div class="card"><span class="eyebrow">${st}</span><h3 style="margin:10px 0 4px">${j.paket}</h3><p>Halaman ini mengecek otomatis. Kalau sudah membayar, tunggu sebentar.</p></div>`;
-   if(j.status==='pending'&&tries++<40)timer=setTimeout(()=>cek(id),5000);}
+let timer,tries=0;
+function dl(j,id){const L=(j.links||[]).map(l=>`<a class="btn btn-g" href="${l.url}" target="_blank" rel="noopener" style="width:100%;justify-content:space-between">${l.label} <span>⬇</span></a>`).join('')||'<p>Link sedang disiapkan. Hubungi kami.</p>';
+ return `<div class="card"><span class="eyebrow">Pembayaran diterima</span><h3 style="margin:10px 0 4px">${j.paket}</h3>
+ <p>Kode pesanan: <b class="mono">${id}</b>. Simpan kode ini untuk download ulang kapan saja.</p>
+ <div style="display:grid;gap:10px;margin-top:18px">${L}</div>
+ <p style="margin-top:16px;font-size:14px">Mulai dari file <b>00_MULAI_DI_SINI</b>. Butuh bantuan? <a href="kontak.html">Hubungi kami</a>.</p></div>`}
+function waAdmin(j){const n=(window.AONE&&AONE.kontak.wa||'').replace(/\D/g,'');return 'https://wa.me/'+n+'?text='+encodeURIComponent(`Halo AoneCell, saya sudah bayar pesanan ${j.id} sebesar ${rp(j.total)}. Berikut bukti pembayarannya:`)}
+function bayar(j){
+ if(j.status==='reject')return `<div class="card"><span class="eyebrow" style="color:#C2410C">Pembayaran tidak ditemukan</span><h3 style="margin:10px 0">${j.paket}</h3><p>Kami belum menemukan pembayaran ${rp(j.total)}. Kalau kamu sudah membayar, kirim bukti transfer ke kami.</p><a class="btn btn-g" href="${waAdmin(j)}" target="_blank" rel="noopener" style="margin-top:14px">Kirim bukti via WhatsApp</a></div>`;
+ const wait=j.claimed?`<div class="note-ok">⏳ <b>Menunggu konfirmasi admin.</b> Halaman ini akan berubah otomatis begitu pembayaranmu dikonfirmasi. Kamu juga akan dikirimi link lewat WhatsApp.</div>
+  <a class="btn btn-line" href="${waAdmin(j)}" target="_blank" rel="noopener" style="width:100%;margin-top:12px">Kirim bukti bayar via WhatsApp (opsional)</a>`
+  :`<button class="btn btn-y" id="paid" style="width:100%;margin-top:18px">✔ Saya sudah bayar</button>`;
+ return `<div class="card pay-card"><span class="eyebrow">Menunggu pembayaran</span><h3 style="margin:10px 0 2px">${j.paket}</h3>
+ <p style="color:var(--mut);font-size:14px">Kode pesanan: <b class="mono">${j.id}</b></p>
+ <div class="amtbox"><small>Bayar PERSIS sebesar</small><b>${rp(j.total)}</b><button class="btn btn-sm btn-line" id="cp">Salin nominal</button></div>
+ <p class="warn">⚠ Nominal harus sama persis sampai 3 angka terakhir, supaya pembayaranmu bisa kami kenali.</p>
+ <img src="assets/qris-dana.png" alt="QRIS AoneCell" class="qris" onerror="this.outerHTML='<p class=warn>Gambar QRIS belum dipasang. Hubungi kami.</p>'">
+ <ol class="howpay"><li>Buka aplikasi pembayaran apa saja yang mendukung <b>QRIS</b> (DANA, GoPay, OVO, ShopeePay, m-banking).</li><li>Scan QR di atas (atau screenshot lalu upload dari galeri).</li><li>Masukkan nominal <b>${rp(j.total)}</b>, lalu bayar.</li><li>Kembali ke sini dan tekan <b>Saya sudah bayar</b>.</li></ol>${wait}</div>`}
+async function cek(id,post){clearTimeout(timer);if(!post&&!out.innerHTML)out.innerHTML='<div class="card">Mengecek pesanan…</div>';
+ try{const isD=id.toUpperCase().startsWith('AD-');const url=(isD?'/api/dana-status?id=':'/api/order?id=')+encodeURIComponent(id);
+  const r=await fetch(url,{method:post?'POST':'GET'});const j=await r.json();if(!r.ok)throw new Error(j.error||'Gagal');
+  try{localStorage.setItem('aone_last_order',id)}catch(_){}
+  if(j.paid){out.innerHTML=dl(j,id);return}
+  if(isD){out.innerHTML=bayar(j);
+   const b=document.getElementById('paid');if(b)b.onclick=()=>{b.disabled=true;b.textContent='Mengirim…';cek(id,true)};
+   const c=document.getElementById('cp');if(c)c.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(String(j.total));c.textContent='Tersalin ✔'};
+   if(j.status==='pending'&&tries++<360)timer=setTimeout(()=>cek(id),10000);return}
+  const st={pending:'Menunggu pembayaran',expire:'Kedaluwarsa',cancel:'Dibatalkan',deny:'Ditolak'}[j.status]||j.status;
+  out.innerHTML=`<div class="card"><span class="eyebrow">${st}</span><h3 style="margin:10px 0 4px">${j.paket}</h3><p>Halaman ini mengecek otomatis.</p></div>`;
+  if(j.status==='pending'&&tries++<60)timer=setTimeout(()=>cek(id),5000);
  }catch(x){out.innerHTML=`<div class="card"><b>${x.message}</b><p>Periksa kembali kode pesananmu, atau <a href="kontak.html">hubungi kami</a>.</p></div>`}}
-document.getElementById('cf').onsubmit=e=>{e.preventDefault();if(oid.value.trim()){tries=0;cek(oid.value.trim())}};
+document.getElementById('cf').onsubmit=e=>{e.preventDefault();if(oid.value.trim()){tries=0;out.innerHTML='';cek(oid.value.trim())}};
 if(q){oid.value=q;cek(q)}
 </script>
 </main>

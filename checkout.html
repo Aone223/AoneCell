@@ -2,7 +2,7 @@
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Checkout · AoneCell</title><meta name="description" content="Checkout paket belajar Excel AoneCell.">
 <meta property="og:title" content="Checkout · AoneCell"><meta property="og:description" content="Checkout paket belajar Excel AoneCell."><meta property="og:image" content="assets/promo-poster.jpg">
-<meta name="theme-color" content="#03120C"><link rel="icon" href="assets/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="styles.css"></head>
+<meta name="theme-color" content="#03120C"><meta name=robots content=noindex><link rel="icon" href="assets/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="styles.css"></head>
 <body>
 <header class="hdr"><div class="wrap">
 <a class="brand" href="index.html"><img src="assets/logo.webp" alt="">Aone<b>Cell</b></a>
@@ -19,16 +19,16 @@
 <label class="fl">Paket<select name="paket" id="paket"><option value="gratis">Gratis · Level 1–2 · Rp0</option><option value="pemula">Pemula · Level 1–7 · Rp49.000</option><option value="siapkerja">Siap Kerja Admin · Level 1–27 · Rp149.000</option></select></label>
 <label class="fl">Nama lengkap<input name="nama" required autocomplete="name" placeholder="Nama kamu"></label>
 <label class="fl">Email<input name="email" type="email" required autocomplete="email" placeholder="nama@email.com"></label>
-<label class="fl">Nomor WhatsApp <span style="color:var(--mut);font-weight:500">(opsional)</span><input name="wa" inputmode="tel" autocomplete="tel" placeholder="08xxxxxxxxxx"></label>
+<label class="fl">Nomor WhatsApp <span style="color:var(--mut);font-weight:500">(link file dikirim ke sini)</span><input name="wa" inputmode="tel" autocomplete="tel" placeholder="08xxxxxxxxxx"></label>
 <label class="ck"><input type="checkbox" id="agree" required> Saya menyetujui <a href="syarat.html" target="_blank">Syarat & Ketentuan</a> dan <a href="refund.html" target="_blank">Kebijakan Refund</a>.</label>
 <p id="err" class="err"></p>
 <button class="btn btn-y" id="go" type="submit" style="width:100%;margin-top:8px"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg> <span id="gol">Lanjut ke Pembayaran</span></button>
-<p style="color:var(--mut);font-size:13px;margin-top:12px;text-align:center">Pembayaran diproses aman oleh Midtrans: QRIS, e-wallet, dan transfer bank/VA.</p>
+<p style="color:var(--mut);font-size:13px;margin-top:12px;text-align:center">Pembayaran via QRIS: bisa dari DANA, GoPay, OVO, ShopeePay, atau m-banking.</p>
 </form>
 <div class="card" style="padding:30px;position:sticky;top:90px">
 <h3 style="margin:0 0 14px">Ringkasan</h3>
 <div id="sum" style="display:flex;justify-content:space-between;gap:12px;font-weight:700;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)"><span id="sn"></span><span id="sp"></span></div>
-<ul class="checks" style="margin-top:18px"><li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg><span>File langsung tampil di halaman pesanan setelah bayar</span></li>
+<ul class="checks" style="margin-top:18px"><li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg><span>Link file tampil di halaman pesanan & dikirim ke WhatsApp setelah pembayaran dikonfirmasi</span></li>
 <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg><span>Simpan <b>kode pesanan</b> untuk download ulang kapan saja</span></li>
 <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg><span>Sekali bayar, tanpa langganan</span></li></ul>
 </div>
@@ -40,10 +40,10 @@ function upd(){const v=NM[sel.value];sn.textContent=v[0];sp.textContent=v[1];gol
 f.onsubmit=async e=>{e.preventDefault();err.textContent='';
  const d=Object.fromEntries(new FormData(f));if(!agree.checked){err.textContent='Centang persetujuan Syarat & Ketentuan dulu.';return}
  go.disabled=true;gol.textContent='Memproses…';
- try{const r=await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});const j=await r.json();
+ try{const ep=(window.AONE&&AONE.mode==='dana')?'/api/dana-order':'/api/checkout';const r=await fetch(ep,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});const j=await r.json();
   if(!r.ok)throw new Error(j.error||'Gagal');
   try{localStorage.setItem('aone_last_order',j.order_id)}catch(_){}
-  location.href=j.free?'pesanan.html?order_id='+j.order_id:j.redirect_url;
+  location.href=(j.free||!j.redirect_url)?'pesanan.html?order_id='+j.order_id:j.redirect_url;
  }catch(x){err.textContent=x.message+'. Coba lagi atau hubungi kami.';go.disabled=false;upd()}};
 </script>
 </main>

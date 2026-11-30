@@ -262,3 +262,18 @@ a.card:hover .more .ico{transform:translateX(4px)}
 .ck input{margin-top:4px;width:18px;height:18px;accent-color:var(--g600)}
 .err{color:#C2410C;font-weight:700;font-size:14px;min-height:20px}
 .btn:disabled{opacity:.6;cursor:wait;transform:none}
+.mono{font-family:'JetBrains Mono',monospace}
+.amtbox{margin:18px 0 8px;background:var(--g950);color:#fff;border-radius:16px;padding:18px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.amtbox small{display:block;color:#9DB8AA;font-weight:600;width:100%}
+.amtbox b{font-family:'Bricolage Grotesque';font-size:38px;color:var(--y);letter-spacing:-.01em}
+.warn{color:#9A3412;background:#FFF7ED;border:1px solid #FED7AA;border-radius:12px;padding:10px 14px;font-size:14px;font-weight:600}
+.qris{width:100%;max-width:320px;margin:18px auto;border-radius:16px;border:1px solid var(--line)}
+.howpay{padding-left:20px;color:var(--ink2);display:grid;gap:6px;font-size:15px}
+.note-ok{margin-top:18px;background:var(--g100);border-radius:12px;padding:14px 16px;color:var(--g800)}
+.adm .row{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center}
+.adm .big{font-family:'Bricolage Grotesque';font-size:26px}
+.adm small{color:var(--mut)}
+.adm .acts{display:flex;gap:8px;flex-wrap:wrap}
+.adm.paid{opacity:.8}
+.pill{display:inline-block;font-size:12px;font-weight:800;padding:3px 10px;border-radius:999px;background:#FEF3C7;color:#92400E;vertical-align:middle}
+.pill.paid{background:var(--g100);color:var(--g600)}.pill.reject{background:#FEE2E2;color:#B91C1C}

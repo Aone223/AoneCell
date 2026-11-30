@@ -26,3 +26,10 @@ Isi Environment Variables di Vercel (Project → Settings → Environment Variab
 
 Payment Notification URL di Midtrans: `https://ALAMAT-WEB/api/notify`.
 Setelah semua terisi, ubah `mode: "web"` di `config.js`.
+
+## Pembayaran QRIS DANA (konfirmasi manual)
+1. Simpan gambar QRIS di `assets/qris-dana.png`.
+2. Vercel → Storage / Marketplace → tambahkan **Upstash Redis** (gratis), sambungkan ke project (env `KV_REST_API_URL` & `KV_REST_API_TOKEN` terisi otomatis).
+3. Tambah env `ADMIN_PASSWORD` (minimal 8 karakter) dan `LINKS_*`.
+4. Ubah `mode: "dana"` di `config.js` dan isi nomor WA admin.
+5. Halaman admin: `/admin.html`.
